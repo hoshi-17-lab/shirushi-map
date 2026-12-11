@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FBFAF6">
+<title>しるしの地図</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" rel="stylesheet">
+<style>
+:root{--paper:#FBFAF6;--ink:#2F4B7C;--text:#3A3A3A;--mut:#888780;--line:#E5E3DC;--card:#fff;font-size:15px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--text);font-family:'M PLUS Rounded 1c','Hiragino Maru Gothic ProN',sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{cursor:pointer;border:1px solid #CFCCC3;background:#fff;border-radius:10px;padding:8px 14px;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.danger{color:#A32D2D;border-color:#E8C4C4}
+button.sm{padding:6px 10px;font-size:13px}button.ghost{border-color:transparent;background:transparent}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;font-size:15px}
+textarea{resize:vertical}
+.app{display:flex;flex-direction:column;height:100%;max-width:100vw}
+header{display:flex;align-items:baseline;gap:10px;padding:12px 16px 8px;padding-top:max(12px,env(safe-area-inset-top))}
+header b{font-size:18px}header #sub{font-size:13px;color:var(--mut);flex:1}
+header #menuBtn{border:none;background:none;padding:4px;font-size:22px;align-self:center}
+main{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;display:none}.view.on{display:block}
+.page{overflow:auto;padding:4px 14px 30px}.page>*{max-width:640px;margin-left:auto;margin-right:auto}
+nav{display:flex;align-items:center;border-top:1px solid var(--line);background:#fff;height:60px;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box}
+nav button{flex:1;border:none;background:none;flex-direction:column;gap:2px;font-size:11px;color:var(--mut);padding:4px 0}
+nav button i{font-size:22px}nav button.on{color:var(--ink)}
+nav #plus{flex:none;width:52px;height:52px;border-radius:50%;background:var(--ink);color:#fff;justify-content:center;font-size:26px;margin:-24px 6px 0;border:none;padding:0}
+/* 地図 */
+#v-map>svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none}
+#v-map text{font-family:'M PLUS Rounded 1c',sans-serif}
+.zb{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.zb button{width:36px;height:36px;padding:0;justify-content:center;font-size:17px;border-color:var(--line)}
+.zb button.fr.on{color:var(--ink);border-color:var(--ink)}
+.zt{position:absolute;left:10px;top:10px;font-size:11px;color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:8px;padding:2px 8px;pointer-events:none}
+.cap{display:none;position:absolute;left:10px;right:56px;bottom:66px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.6;max-height:30%;overflow:auto}
+.capl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rbar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+.rbar .play{width:38px;height:38px;padding:0;justify-content:center;font-size:18px}
+.rbar input[type=range]{flex:1;padding:0;border:none;background:none;accent-color:var(--ink)}
+.rbar .day{font-size:12px;color:var(--mut);min-width:84px;text-align:right}
+.empty{display:none;position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;color:var(--mut);font-size:14px;line-height:1.8;pointer-events:none;width:80%}
+@keyframes step{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
+.walk{opacity:0;transform-box:fill-box;transform-origin:center;animation:step .35s ease-out forwards}
+@keyframes pulse{0%{opacity:1}100%{opacity:0;transform:scale(1.8)}}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.2s ease-out 3}
+.spot{cursor:pointer}
+/* シート */
+#sheet{position:fixed;inset:0;background:rgba(44,44,42,.35);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+#sheet.open{opacity:1;pointer-events:auto}
+#sheet .in{position:relative;background:var(--paper);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px 18px calc(20px + env(safe-area-inset-bottom));max-height:90%;overflow:auto;transform:translateY(20px);transition:transform .2s}
+#sheet.open .in{transform:none}
+@media(min-width:700px){#sheet{align-items:center}#sheet .in{border-radius:20px}}
+#sheet h3{margin:0 0 8px;font-size:17px}
+#sheet .x{position:absolute;right:12px;top:12px;border:none;background:none;font-size:20px;padding:4px}
+.lbl{display:block;font-size:12px;color:var(--mut);margin:14px 0 6px}.lbl>input,.lbl>select{margin-top:6px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hint{font-size:12px;color:var(--mut);line-height:1.6;margin-top:4px}.err,.hint.err{color:#A32D2D;font-size:12px}
+.mut{color:var(--mut)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.seg button{flex:1;border:none;border-radius:0;justify-content:center;padding:8px 4px;font-size:13px;background:none}
+.seg button.on{background:var(--ink);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:13px;padding:5px 11px;border-radius:16px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;gap:5px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.goal.on{background:var(--c);border-color:var(--c)}.chip.goal.on .dot{background:#fff!important}
+.chip .xs{border:none;padding:0 0 0 2px;background:none;font-size:13px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%}.dot.big{width:12px;height:12px}
+.placebox{display:flex;gap:6px}.placebox input{flex:1}.placebox button{white-space:nowrap}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:10px}.check input{width:auto}
+.memo{position:relative}.memo textarea{padding-right:46px}
+.mic{position:absolute;right:6px;bottom:8px;width:34px;height:34px;padding:0;justify-content:center;border-radius:50%;font-size:17px}
+.mic.on{background:#D4537E;color:#fff;border-color:#D4537E}
+.marks{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.marks button{flex-direction:column;padding:6px 0;gap:2px;font-size:10px;border-color:transparent;background:none;justify-content:center;color:var(--mut)}
+.marks button.on{border-color:var(--ink);background:#fff;color:var(--text)}
+.marks .none{font-size:12px}
+@media(max-width:480px){.marks{grid-template-columns:repeat(5,1fr)}}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.speed{display:flex;align-items:center;gap:8px;font-size:12px}.speed input{flex:1;padding:0;border:none;accent-color:var(--ink)}
+.rline{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #EEECE6}
+.rbody{flex:1;min-width:0}.rhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+.rmemo{font-size:14px;margin-top:3px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.kdo{color:var(--mut);font-size:11px}.kmem{color:#BA7517;font-size:11px}
+.gtag{font-size:11px;color:var(--c);border:1px solid var(--c);border-radius:8px;padding:0 6px}
+.colors{display:flex;gap:10px;flex-wrap:wrap}.colors button{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid transparent}
+.colors button.on{outline:2px solid var(--text);outline-offset:2px}
+.vwrap{display:flex;justify-content:center;background:#EEECE6;border-radius:12px;padding:10px;margin-top:12px}
+.vwrap canvas{max-width:100%;max-height:44vh;border-radius:10px;box-shadow:0 0 0 1px #D8D6CF}
+#toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,10px);background:#2C2C2A;color:#fff;font-size:13px;padding:8px 14px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;z-index:20;max-width:90vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+/* カレンダー */
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);margin:4px 0 10px}.legend span{display:flex;align-items:center;gap:4px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal .wk{font-size:11px;color:var(--mut);text-align:center}
+.cell{aspect-ratio:1;border-radius:8px;background:#F1EFE8;border:none;flex-direction:column;justify-content:center;gap:3px;font-size:11px;color:#5F5E5A;padding:0}
+.cell.f{opacity:.45}.cell.t{outline:1.5px solid var(--text)}
+.dots{display:flex;gap:2px;height:6px}.dots i{width:6px;height:6px;border-radius:50%}
+/* 目標 */
+.gcard{background:#fff;border:1px solid #EEECE6;border-radius:14px;margin-bottom:10px;overflow:hidden}
+.ghead{width:100%;border:none;border-radius:0;background:none;padding:14px;gap:10px;font-size:15px}.ghead b{flex:1;text-align:left}.ghead .mut{font-size:12px}
+.glist{border-top:1px solid #EEECE6;padding:4px 14px 10px}
+.gitem{width:100%;border:none;border-bottom:1px solid #F1EFE8;border-radius:0;background:none;padding:10px 0;display:grid;grid-template-columns:44px 1fr;gap:2px 8px;text-align:left;align-items:start}
+.gitem .gmemo{font-size:14px;line-height:1.5;word-break:break-word}.gitem .gpl{grid-column:2;font-size:11px;color:var(--ink);display:flex;align-items:center;gap:2px}
+.gact{display:flex;justify-content:flex-end;margin-top:6px}
+.addgoal{width:100%;justify-content:center;border-style:dashed;background:none;padding:12px}
+/* ふり返り */
+.wc{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;margin-top:6px}
+.wchd{display:flex;justify-content:space-between;align-items:baseline;padding:14px 18px 0}.wchd b{font-size:17px}.wchd span{font-size:13px}
+#wc{display:block}
+#wc-feed{position:absolute;left:14px;bottom:14px;width:min(240px,55%);font-size:12.5px;line-height:1.6;display:flex;flex-direction:column;gap:4px}
+#wc-feed>div{background:rgba(255,255,255,.88);border-radius:8px;padding:3px 8px}
+#wc-end{position:absolute;right:14px;bottom:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:12.5px;line-height:1.7;width:200px;transition:opacity 1s}
+#wc-end .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}#wc-end .nums span{display:block;color:var(--mut);font-size:11px}#wc-end .nums b{font-size:17px}
+@media(max-width:520px){#wc-end{position:static;width:auto;margin:10px;border-color:#EEECE6}#wc-feed{position:static;width:auto;margin:6px 10px}}
+@keyframes bloom{0%{opacity:0;transform:scale(.3)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
+.bl{opacity:0;transform-box:fill-box;transform-origin:center;animation:bloom 1.6s ease-out forwards}
+@keyframes fin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.fin{animation:fin .5s ease-out both}
+/* ログイン */
+#gate{position:fixed;inset:0;background:var(--paper);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:30;text-align:center;padding:20px}
+#gate h1{font-size:24px;margin:0}#gate p{color:var(--mut);font-size:14px;line-height:1.8;margin:0}
+</style>
+</head>
+<body>
+<div class="app">
+<header><b id="ttl">地図</b><span id="sub"></span><button id="menuBtn" aria-label="設定"><i class="ti ti-menu-2" aria-hidden="true"></i></button></header>
+<main>
+  <section id="v-map" class="view on">
+    <svg aria-label="記録の地図"></svg>
+    <div class="empty">まだ記録がありません。<br>下の ＋ から、今日やったことを記録してみましょう。</div>
+    <div class="zt"></div>
+    <div class="zb"><button class="zi" aria-label="拡大"><i class="ti ti-plus" aria-hidden="true"></i></button><button class="zo" aria-label="縮小"><i class="ti ti-minus" aria-hidden="true"></i></button><button class="zf" aria-label="全体を表示"><i class="ti ti-arrows-maximize" aria-hidden="true"></i></button><button class="fr on" aria-label="友達の記録を表示"><i class="ti ti-users" aria-hidden="true"></i></button></div>
+    <div class="cap"></div>
+    <div class="rbar"><button class="play" aria-label="再生"><i class="ti ti-player-play" aria-hidden="true"></i></button><input type="range" class="sl" min="0" max="0" step="1" value="0" aria-label="日付"><span class="day"></span><button class="vid sm" aria-label="動画を保存"><i class="ti ti-video" aria-hidden="true"></i><span class="vtx">動画</span></button></div>
+  </section>
+  <section id="v-cal" class="view page"></section>
+  <section id="v-goal" class="view page"></section>
+  <section id="v-rev" class="view page"></section>
+</main>
+<nav>
+  <button data-tab="map" class="on"><i class="ti ti-map-2" aria-hidden="true"></i>地図</button>
+  <button data-tab="cal"><i class="ti ti-calendar" aria-hidden="true"></i>カレンダー</button>
+  <button id="plus" aria-label="記録する"><i class="ti ti-plus" aria-hidden="true"></i></button>
+  <button data-tab="goal"><i class="ti ti-flag" aria-hidden="true"></i>目標</button>
+  <button data-tab="rev"><i class="ti ti-palette" aria-hidden="true"></i>ふり返り</button>
+</nav>
+</div>
+<div id="sheet"><div class="in"></div></div>
+<div id="toast" role="status"></div>
+<div id="gate"><h1>しるしの地図</h1><p>記録を保存するために、Googleアカウントでログインしてください。</p><button class="main" id="gateBtn"><i class="ti ti-brand-google" aria-hidden="true"></i>Googleでログイン</button></div>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="js/config.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/store.js"></script>
+<script src="js/map.js"></script>
+<script src="js/video.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
