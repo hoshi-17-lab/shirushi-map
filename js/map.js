@@ -8,8 +8,10 @@ class MapView{
     this.vb=null;this.upto=null;this.hl=null;this.timer=null;this.anim=null;this.lastK=0;this.showFriends=true;
     this.pointers=new Map();this.bind();new ResizeObserver(()=>this.resize()).observe(this.svg)}
   get D(){return this.app.store.D}
-  recs(){const r=[...this.D.records].filter(x=>x.place&&x.place.lat!=null).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0));return this.upto?r.filter(x=>x.date<=this.upto):r}
-  friendRecs(){if(!this.showFriends)return[];const f=this.app.store.friends.filter(x=>x.place);return this.upto?f.filter(x=>x.date<=this.upto):f}
+  win(){const m=this.D.settings.mapRange;return m&&m.from&&m.to?m:null}
+  inWin(x){const w=this.win();return !w||(x.date>=w.from&&x.date<=w.to)}
+  recs(){const r=[...this.D.records].filter(x=>x.place&&x.place.lat!=null&&this.inWin(x)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0));return this.upto?r.filter(x=>x.date<=this.upto):r}
+  friendRecs(){if(!this.showFriends)return[];const f=this.app.store.friends.filter(x=>x.place&&this.inWin(x));return this.upto?f.filter(x=>x.date<=this.upto):f}
   size(){const r=this.svg.getBoundingClientRect();return [Math.max(1,r.width),Math.max(1,r.height)]}
   k(){return this.vb.w/this.size()[0]}
   resize(){const [cw,ch]=this.size();if(!this.vb){this.vb=this.fitTo(this.recs(),cw,ch);this.render()}else{const cx=this.vb.x+this.vb.w/2,cy=this.vb.y+this.vb.h/2;this.vb.h=this.vb.w*ch/cw;this.vb.y=cy-this.vb.h/2;this.vb.x=cx-this.vb.w/2;this.apply()}}
@@ -56,7 +58,8 @@ class MapView{
     if(seq.length){const [x,y]=G.xy(seq[seq.length-1].r.place);s.push(tag(x,y,this.D.settings.name||'わたし',I,animate?'walk':'',animate?walkEnd.toFixed(2):0))}
     s.push(`<g id="g-label" style="pointer-events:none"></g>`);
     this.svg.innerHTML=s.join('');this.apply(true);this.wireSpots();
-    this.root.querySelector('.empty').style.display=rs.length||fr.length?'none':'block'}
+    const em=this.root.querySelector('.empty');em.style.display=rs.length||fr.length?'none':'block';
+    if(!rs.length&&!fr.length)em.innerHTML=this.win()&&this.D.records.length?'この期間の記録はまだありません。<br>左上の期間のボタンから変えられます。':'まだ記録がありません。<br>下の ＋ から、今日やったことを記録してみましょう。'}
   friendColors(){const ids=[...new Set(this.app.store.friends.map(f=>f.owner))].sort();const o={};ids.forEach((id,i)=>o[id]=G.FRIEND_COLORS[i%G.FRIEND_COLORS.length]);return o}
   apply(noRe){if(!this.vb)return;const v=this.vb;this.svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);
     const W=v.w,set=(id,o)=>{const e=this.svg.querySelector(id);if(e)e.setAttribute('opacity',o.toFixed(2))};
@@ -95,17 +98,20 @@ class MapView{
     const step=now=>{const p=Math.min(1,(now-t0)/ms),e=ease(p);let w=f.w+(t.w-f.w)*e;if(peak>Math.max(f.w,t.w)*1.2)w=w+(peak-w)*Math.sin(Math.PI*p);const h=w*f.h/f.w;
       const cx=f.x+f.w/2+((t.x+t.w/2)-(f.x+f.w/2))*e,cy=f.y+f.h/2+((t.y+t.h/2)-(f.y+f.h/2))*e;this.vb={x:cx-w/2,y:cy-h/2,w,h};this.apply(true);
       if(p<1)this.anim=requestAnimationFrame(step);else{this.render(!!done);done&&done()}};this.anim=requestAnimationFrame(step)}
-  focus(rec){this.stopPlay();this.upto=null;this.hl=G.placeKey(rec.place);const [cw,ch]=this.size();this.syncSlider();
+  focus(rec){if(!this.inWin(rec)){this.app.store.saveSettings({mapRange:null});this.app.toast('地図の期間を「すべての記録」に戻しました')}this.stopPlay();this.upto=null;this.hl=G.placeKey(rec.place);const [cw,ch]=this.size();this.syncSlider();
     const t=this.fitTo([rec],cw,ch,Math.max(260,cw*0.7));this.render();this.fly(t,900);this.caption([rec]);
     clearTimeout(this.hlT);this.hlT=setTimeout(()=>{this.hl=null},4000)}
   caption(rs){const c=this.root.querySelector('.cap');if(!rs||!rs.length){c.style.display='none';return}c.style.display='block';
     c.innerHTML=rs.map(r=>`<div class="capl">${r.mark?G.markIcon(r.mark,18):''}<span class="mut">${G.md(r.date)}</span><b>${G.esc(r.place.name)}</b><span class="${r.kind==='mem'?'kmem':'kdo'}">${r.kind==='mem'?'思い出':'やったこと'}</span><span>${G.esc(r.memo)}</span></div>`).join('')}
 
   // ---- 再生 ----
-  range(){const st=this.D.settings;const ds=this.D.records.map(r=>r.date).sort();const first=[st.start,ds[0]].filter(Boolean).sort()[0];
+  range(){const w=this.win();const ds=this.D.records.filter(r=>this.inWin(r)).map(r=>r.date).sort();
+    if(w){const e=[w.to,G.today()].sort()[0];return [w.from,[w.from,e,ds[ds.length-1]].filter(Boolean).sort().pop()]}
+    const st=this.D.settings;const first=[st.start,ds[0]].filter(Boolean).sort()[0];
     const end=[st.end,G.today()].sort()[0];const last=[end,ds[ds.length-1]].filter(Boolean).sort().pop();return [first,last]}
   syncSlider(){const sl=this.root.querySelector('.sl');const [a,b]=this.range();const n=Math.max(0,G.dayIndex(b,a));sl.max=n;sl.value=this.upto?G.dayIndex(this.upto,a):n;
-    this.root.querySelector('.day').textContent=this.upto?G.dayLabel(this.upto,this.D.settings):'ぜんぶ'}
+    this.root.querySelector('.day').textContent=this.upto?G.dayLabel(this.upto,this.D.settings):'ぜんぶ';
+    const w=this.win();this.root.querySelector('.mr span').textContent=w?(w.name||G.md(w.from)+'〜'+G.md(w.to)):'すべての記録'}
   setDay(i){const [a]=this.range();const sl=this.root.querySelector('.sl');this.upto=+i>=+sl.max?null:G.addDays(a,+i);this.syncSlider();this.render(true);
     this.caption(this.upto?this.D.records.filter(r=>r.date===this.upto&&r.place):null)}
   stopPlay(){if(!this.timer)return;clearTimeout(this.timer);this.timer=null;this.playBtn(false)}

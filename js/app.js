@@ -23,6 +23,7 @@ App.start=async function(){
   const m=$('#v-map');m.querySelector('.play').onclick=()=>App.map.togglePlay();
   m.querySelector('.sl').oninput=e=>{App.map.stopPlay();App.map.setDay(e.target.value)};
   m.querySelector('.vid').onclick=()=>Video.sheet(App);
+  m.querySelector('.mr').onclick=()=>App.mapRangeSheet();
   m.querySelector('.fr').onclick=()=>{App.map.showFriends=!App.map.showFriends;m.querySelector('.fr').classList.toggle('on',App.map.showFriends);App.map.render()};
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')App.close()};
   document.addEventListener('keydown',e=>{if(e.key==='Escape')App.close()});
@@ -130,6 +131,16 @@ App.daySheet=function(d){const rs=App.store.D.records.filter(r=>r.date===d).sort
     $('#d-add',root).onclick=()=>App.recordSheet(null,{date:d})})};
 
 // ---- 目標 ----
+App.mapRangeSheet=function(){const st=App.store,s=st.D.settings,w=s.mapRange;const t=G.today();
+  const isP=p=>w&&w.from===p.start&&w.to===p.end;const custom=w&&!s.periods.some(isP);
+  App.open(`<h3>地図に出す期間</h3><div class="hint">地図と再生に出す記録の期間を選びます。ほかの記録は隠れるだけで、消えません。</div>
+  <div class="mopt"><button data-m="all" class="${w?'':'on'}">すべての記録</button>
+  ${s.periods.map(p=>`<button data-m="${p.id}" class="${isP(p)?'on':''}"><span>${G.esc(p.name)}</span><span class="mut">${G.md(p.start)}〜${G.md(p.end)}</span></button>`).join('')}</div>
+  <div class="lbl">日付を自由に選ぶ</div><div class="row2"><label class="lbl">から<input type="date" id="mr-a" value="${custom?w.from:G.addDays(t,-6)}"></label><label class="lbl">まで<input type="date" id="mr-b" value="${custom?w.to:t}"></label></div>
+  <div class="actions"><button class="main" id="mr-go">この日付で見る</button></div>`,root=>{
+    const set=async v=>{App.map.stopPlay();App.map.upto=null;await st.saveSettings({mapRange:v});App.close();App.map.syncSlider();App.map.fitAll()};
+    root.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{if(b.dataset.m==='all')return set(null);const p=s.periods.find(x=>x.id===b.dataset.m);set({from:p.start,to:p.end,name:p.name})});
+    root.querySelector('#mr-go').onclick=()=>{const a=root.querySelector('#mr-a').value,b=root.querySelector('#mr-b').value;if(!a||!b||b<a){App.toast('日付を確かめてください');return}set({from:a,to:b})}})};
 App.openGoal=null;
 App.goals=function(){const D=App.store.D;const el=$('#v-goal');
   let h=D.goals.map(g=>{const rs=D.records.filter(r=>(r.goals||[]).includes(g.id)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0));const open=App.openGoal===g.id;

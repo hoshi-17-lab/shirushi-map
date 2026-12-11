@@ -41,6 +41,11 @@ nav #plus{flex:none;width:52px;height:52px;border-radius:50%;background:var(--in
 .zb button{width:36px;height:36px;padding:0;justify-content:center;font-size:17px;border-color:var(--line)}
 .zb button.fr.on{color:var(--ink);border-color:var(--ink)}
 .zt{position:absolute;left:10px;top:10px;font-size:11px;color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:8px;padding:2px 8px;pointer-events:none}
+.mr{position:absolute;left:10px;top:38px;font-size:12px;padding:4px 10px;background:#fff;border-color:var(--line);max-width:60%}
+.mr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mopt{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.mopt button{justify-content:space-between;width:100%}
+.mopt button.on{border-color:var(--ink);font-weight:700}
 .cap{display:none;position:absolute;left:10px;right:56px;bottom:66px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.6;max-height:30%;overflow:auto}
 .capl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rbar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
@@ -138,6 +143,7 @@ nav #plus{flex:none;width:52px;height:52px;border-radius:50%;background:var(--in
     <svg aria-label="記録の地図"></svg>
     <div class="empty">まだ記録がありません。<br>下の ＋ から、今日やったことを記録してみましょう。</div>
     <div class="zt"></div>
+    <button class="mr sm" aria-label="地図に出す期間を変える"><i class="ti ti-calendar" aria-hidden="true"></i><span>すべての記録</span></button>
     <div class="zb"><button class="zi" aria-label="拡大"><i class="ti ti-plus" aria-hidden="true"></i></button><button class="zo" aria-label="縮小"><i class="ti ti-minus" aria-hidden="true"></i></button><button class="zf" aria-label="全体を表示"><i class="ti ti-arrows-maximize" aria-hidden="true"></i></button><button class="fr on" aria-label="友達の記録を表示"><i class="ti ti-users" aria-hidden="true"></i></button></div>
     <div class="cap"></div>
     <div class="rbar"><button class="play" aria-label="再生"><i class="ti ti-player-play" aria-hidden="true"></i></button><input type="range" class="sl" min="0" max="0" step="1" value="0" aria-label="日付"><span class="day"></span><button class="vid sm" aria-label="動画を保存"><i class="ti ti-video" aria-hidden="true"></i><span class="vtx">動画</span></button></div>
