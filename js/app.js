@@ -8,6 +8,10 @@ const VIS={place:'場所だけ',memo:'メモも',hidden:'見せない'};
 const App={tab:'map'};
 window.App=App;
 
+// LINE・Instagram などアプリの中のブラウザでは、Googleログインの画面が別の場所に開いて失敗しやすい
+App.inApp=/ Line\/|FBAN|FBAV|Instagram|MicroMessenger|KAKAOTALK/i.test(navigator.userAgent);
+// LINE は URL に openExternalBrowser=1 をつけると Safari / Chrome で開き直してくれる
+if(/ Line\//i.test(navigator.userAgent)&&!/openExternalBrowser=1/.test(location.search)){location.replace(location.href+(location.search?'&':'?')+'openExternalBrowser=1')}
 App.start=async function(){
   App.store=Store.create();
   try{await App.store.init()}catch(e){console.error(e);App.toast('Firebaseにつながりませんでした。この端末に保存します');App.store=new Store.LocalStore()}
@@ -29,7 +33,10 @@ App.start=async function(){
 
 App.refresh=function(){const st=App.store;
   const gate=$('#gate');const needLogin=st.mode==='firebase'&&!st.user;gate.style.display=needLogin?'flex':'none';
-  if(needLogin){$('#gateBtn').onclick=()=>st.signIn().catch(e=>App.toast('ログインできませんでした：'+e.code));return}
+  if(needLogin){$('#gateNote').style.display=App.inApp?'block':'none';
+    $('#gateCopy').onclick=()=>{navigator.clipboard.writeText(location.origin+location.pathname).then(()=>App.toast('アドレスをコピーしました。Safariに貼り付けて開いてください'))};
+    $('#gateBtn').onclick=()=>st.signIn().catch(e=>{if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')return;
+      $('#gateNote').style.display='block';App.toast('ログインできませんでした（'+e.code+'）')});return}
   if(App.pendingJoin&&st.mode==='firebase'&&st.user){const g=App.pendingJoin;App.pendingJoin=null;history.replaceState(null,'',location.pathname);
     if(!st.groups.includes(g)&&confirm('友達の地図に参加しますか？\n参加すると、「見せない」以外の記録の場所が友達に見えるようになります。'))st.joinGroup(g).then(()=>App.toast('参加しました')).catch(()=>App.toast('参加できませんでした。招待リンクを確かめてください'))}
   App.header();App.map.syncSlider();App.map.render();
