@@ -12,7 +12,12 @@ window.App=App;
 App.inApp=/ Line\/|FBAN|FBAV|Instagram|MicroMessenger|KAKAOTALK/i.test(navigator.userAgent);
 // LINE は URL に openExternalBrowser=1 をつけると Safari / Chrome で開き直してくれる
 if(/ Line\//i.test(navigator.userAgent)&&!/openExternalBrowser=1/.test(location.search)){location.replace(location.href+(location.search?'&':'?')+'openExternalBrowser=1')}
-App.start=async function(){
+// 新しい版が公開されていたら読み直す（スマホが古い版を覚えていても届くように）
+App.checkUpdate=()=>fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
+  if(!j.v||j.v===window.APP_VER||sessionStorage.getItem('reloadedFor')===j.v)return;sessionStorage.setItem('reloadedFor',j.v);
+  const q=new URLSearchParams(location.search);q.set('v',j.v);location.replace(location.pathname+'?'+q)}).catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')App.checkUpdate()});
+App.start=async function(){App.checkUpdate();
   App.store=Store.create();
   try{await App.store.init()}catch(e){console.error(e);App.toast('Firebaseにつながりませんでした。この端末に保存します');App.store=new Store.LocalStore()}
   App.map=new MapView($('#v-map'),App);
