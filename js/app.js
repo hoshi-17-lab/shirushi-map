@@ -53,7 +53,8 @@ App.toast=function(t){const e=$('#toast');e.textContent=t;e.classList.add('on');
 App.open=function(html,onMount){const s=$('#sheet');$('#sheet .in').innerHTML=`<button class="x" aria-label="閉じる"><i class="ti ti-x" aria-hidden="true"></i></button>`+html;s.classList.add('open');$('#sheet .x').onclick=App.close;onMount&&onMount($('#sheet .in'))};
 App.close=function(){$('#sheet').classList.remove('open');App.onClose&&App.onClose();App.onClose=null};
 App.goal=id=>App.store.D.goals.find(g=>g.id===id);
-App.recColor=r=>r.kind==='mem'?(r.mark?G.MK[r.mark][1]:'#D4537E'):((App.goal((r.goals||[])[0])||{}).color||'#888780');
+App.recColor=r=>r.kind==='mem'?(r.color||(r.mark?G.MK[r.mark][1]:'#D4537E')):((App.goal((r.goals||[])[0])||{}).color||G.PLAIN);
+App.colorBtns=(cur,attr)=>G.GOAL_COLORS.map(c=>`<button ${attr}="${c}" class="${c===cur?'on':''}" style="background:${c}" title="${G.COLOR_NAMES[c]}" aria-label="${G.COLOR_NAMES[c]}"></button>`).join('');
 
 // ---- 記録シート ----
 App.recordSheet=function(rec,preset){const st=App.store,D=st.D;const isNew=!rec;
@@ -71,11 +72,14 @@ App.recordSheet=function(rec,preset){const st=App.store,D=st.D;const isNew=!rec;
   <div class="lbl">目標</div><div class="chips" id="f-goals">${D.goals.length?D.goals.map(g=>`<button class="chip goal" data-id="${g.id}" style="--c:${g.color}"><i class="dot" style="background:${g.color}"></i>${esc(g.name)}</button>`).join(''):'<span class="hint">目標ページで目標を作ると、ここで選べます</span>'}</div>
   <div class="lbl">メモ</div><div class="memo"><textarea id="f-memo" rows="3" placeholder="やったこと・思ったことを自由に">${esc(r.memo)}</textarea>${(window.SpeechRecognition||window.webkitSpeechRecognition)?'<button class="mic" id="f-mic" aria-label="声で入力"><i class="ti ti-microphone" aria-hidden="true"></i></button>':''}</div>
   <div class="lbl">マーク</div><div class="marks" id="f-mark"><button data-v="" class="none">なし</button>${Object.entries(G.MK).map(([k,v])=>`<button data-v="${k}" title="${v[0]}">${G.markIcon(k,26)}<span>${v[0]}</span></button>`).join('')}</div>
+  <div id="f-colrow"><div class="lbl">水彩の色（思い出）</div><div class="colors" id="f-color"><button data-col="" class="auto${r.color?'':' on'}" aria-label="マークの色">マークの色</button>${App.colorBtns(r.color,'data-col')}</div></div>
   <div class="lbl">友達への見せ方</div><div class="seg" id="f-vis">${Object.entries(VIS).map(([k,v])=>`<button data-v="${k}">${v}</button>`).join('')}</div>
   <div class="actions">${isNew?'':'<button id="f-del" class="danger">削除</button>'}<button id="f-save" class="main">保存</button></div>`,root=>{
     const places=[...D.favs.map(f=>({...f,fav:1})),...recent.filter(p=>!D.favs.some(f=>f.name===p.name))];
     const seg=(id,key)=>{const el=$('#'+id,root);const upd=()=>$$('button',el).forEach(b=>b.classList.toggle('on',b.dataset.v===String(r[key])));$$('button',el).forEach(b=>b.onclick=()=>{r[key]=b.dataset.v;upd()});upd()};
     seg('f-kind','kind');seg('f-vis','vis');seg('f-mark','mark');
+    const colRow=$('#f-colrow',root);const showCol=()=>{colRow.style.display=r.kind==='mem'?'':'none'};showCol();$$('#f-kind button',root).forEach(b=>b.addEventListener('click',showCol));
+    $$('#f-color button',root).forEach(b=>b.onclick=()=>{r.color=b.dataset.col||'';$$('#f-color button',root).forEach(x=>x.classList.toggle('on',x===b))});
     const info=$('#f-pinfo',root);const setPlace=(p,msg)=>{r.place={name:p.name,lat:+p.lat,lng:+p.lng};$('#f-pname',root).value=p.name;info.textContent=msg||'';$('#f-fav',root).checked=false};
     if(r.place)info.textContent='';
     $$('#f-places [data-i]',root).forEach(b=>b.onclick=()=>setPlace(places[+b.dataset.i]));
@@ -119,7 +123,7 @@ App.calendar=function(){const D=App.store.D,s=D.settings;const n=G.dayIndex(s.en
   <div class="cal"><div class="wk">月</div><div class="wk">火</div><div class="wk">水</div><div class="wk">木</div><div class="wk">金</div><div class="wk">土</div><div class="wk">日</div>`;
   for(let i=0;i<pad;i++)h+='<div></div>';
   for(let i=0;i<n;i++){const d=G.addDays(s.start,i);const rs=by[d]||[];const dt=G.parse(d);const cols=[...new Set(rs.flatMap(r=>r.kind==='mem'?['#EF9F27']:(r.goals||[]).map(id=>(App.goal(id)||{}).color).filter(Boolean)))];
-    const tint=rs.length?`background:color-mix(in srgb, ${cols[0]||'#888780'} ${Math.min(10+rs.length*7,34)}%, #fff)`:'';
+    const tint=rs.length?`background:color-mix(in srgb, ${cols[0]||G.PLAIN} ${Math.min(10+rs.length*7,34)}%, #fff)`:'';
     h+=`<button class="cell${d>t?' f':''}${d===t?' t':''}" data-d="${d}" style="${tint}"><span>${dt.getDate()===1||i===0?(dt.getMonth()+1)+'/':''}${dt.getDate()}</span><span class="dots">${cols.slice(0,4).map(c=>`<i style="background:${c}"></i>`).join('')}</span></button>`}
   h+='</div>';const done=Object.keys(by).filter(d=>d>=s.start&&d<=s.end).length;
   h+=`<div class="hint" style="margin-top:10px">記録のある日：${done}日 / ${n}日</div>`;
@@ -154,7 +158,7 @@ App.goals=function(){const D=App.store.D;const el=$('#v-goal');
   $$('[data-edit]',el).forEach(b=>b.onclick=()=>App.goalSheet(App.goal(b.dataset.edit)));
   $('#g-add',el).onclick=()=>App.goalSheet(null)};
 App.goalSheet=function(g){const st=App.store;const isNew=!g;g=g?{...g}:{id:st.newId(),name:'',color:G.GOAL_COLORS[st.D.goals.length%G.GOAL_COLORS.length]};
-  App.open(`<h3>${isNew?'目標を追加':'目標をなおす'}</h3><input id="g-name" placeholder="例：TOEIC 800点 / 統計の勉強 / 体を動かす" value="${esc(g.name)}"><div class="err" id="g-err"></div><div class="lbl">色</div><div class="colors">${G.GOAL_COLORS.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="色"></button>`).join('')}</div>
+  App.open(`<h3>${isNew?'目標を追加':'目標をなおす'}</h3><input id="g-name" placeholder="例：TOEIC 800点 / 統計の勉強 / 体を動かす" value="${esc(g.name)}"><div class="err" id="g-err"></div><div class="lbl">色</div><div class="colors">${App.colorBtns(null,'data-c')}</div>
   <div class="actions">${isNew?'':'<button class="danger" id="g-del">削除</button>'}<button class="main" id="g-save">保存</button></div>`,root=>{
     const upd=()=>$$('.colors button',root).forEach(b=>b.classList.toggle('on',b.dataset.c===g.color));$$('.colors button',root).forEach(b=>b.onclick=()=>{g.color=b.dataset.c;upd()});upd();
     $('#g-name',root).oninput=()=>$('#g-err',root).textContent='';

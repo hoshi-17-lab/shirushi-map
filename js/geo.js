@@ -10,7 +10,11 @@ G.placeKey=p=>p.name+'@'+(+p.lat).toFixed(3)+','+(+p.lng).toFixed(3);
 
 G.INK='#2F4B7C';G.PAPER='#FBFAF6';
 G.MK={star:['お気に入り','#EF9F27'],heart:['大切','#D4537E'],flower:['花・季節','#ED93B1'],cup:['カフェ','#993C1D'],book:['勉強','#378ADD'],food:['ごはん','#444441'],cam:['写真','#5F5E5A'],mt:['景色','#1D9E75']};
-G.GOAL_COLORS=['#378ADD','#7F77DD','#1D9E75','#D85A30','#D4537E','#BA7517','#0F6E56','#5F5E5A'];
+G.WA=[['桜','#E8A0B4'],['珊瑚','#E5816A'],['柿','#E08A3C'],['山吹','#E8B23A'],['若草','#9BBF5A'],['抹茶','#6E9A4E'],['青磁','#6FB3A8'],['水色','#7FB5DE'],['群青','#4466AA'],['藤','#9A86C8'],['葡萄','#7A4E7E'],['栗','#8A6248']];
+G.OLD_COLORS=[['青','#378ADD'],['すみれ','#7F77DD'],['緑','#1D9E75'],['朱','#D85A30'],['ピンク','#D4537E'],['黄土','#BA7517'],['深緑','#0F6E56'],['墨','#5F5E5A']];
+G.COLOR_NAMES=Object.fromEntries([...G.WA,...G.OLD_COLORS].map(([n,c])=>[c,n]));
+G.GOAL_COLORS=[...G.WA,...G.OLD_COLORS].map(x=>x[1]);
+G.PLAIN='#E6D3A3';
 G.FRIEND_COLORS=['#B5651D','#7A4E9A','#2E7D6B','#B0435E','#56709A'];
 
 // 候補に出す場所（GPSで近い場所を探す・一覧から選ぶ）

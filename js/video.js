@@ -22,7 +22,7 @@ Review.page=function(App){const D=App.store.D;const el=$('#v-rev');const rs=sort
   el.innerHTML=`<div class="wc"><div class="wchd"><b>${esc(D.settings.periodName||'')}</b><span id="wc-cnt" class="mut"></span></div><svg id="wc" viewBox="0 0 640 420" width="100%"></svg>
   <div id="wc-feed"></div><div id="wc-end"><b>${S.days}日間、おつかれさま</b><div class="nums"><div><span>記録</span><b>${S.n}</b></div><div><span>場所</span><b>${S.places}</b></div><div><span>思い出</span><b>${S.mems}</b></div></div>${S.words.length?`<div class="mut">よく出たことば：${S.words.map(esc).join('・')}</div>`:''}</div></div>
   <div class="btns" style="margin-top:12px"><button id="wc-play"><i class="ti ti-player-play" aria-hidden="true"></i>ふり返りを再生</button></div>
-  <div class="hint" style="margin-top:8px">やったこと＝目標の色、思い出＝マークの色でにじみます。</div>`;
+  <div class="hint" style="margin-top:8px">やったこと＝目標の色（目標なしはクリーム色）、思い出＝マークの色か選んだ色でにじみます。</div>`;
   Review.draw(App,rs,rs.length);$('#wc-end').style.opacity=rs.length?1:0;$('#wc-cnt').textContent=G.md(D.settings.start)+' 〜 '+G.md(D.settings.end);
   if(!rs.length)$('#wc-feed').innerHTML=`<div class="hint">${esc(D.settings.periodName)}（${G.md(D.settings.start)}〜${G.md(D.settings.end)}）の記録がたまると、ここに水彩の絵ができていきます</div>`;
   $('#wc-play').onclick=()=>Review.play(App,rs)};
@@ -35,7 +35,7 @@ Review.draw=function(App,rs,n,animFrom=1e9){const v=Review.view(rs);const sx=640
   const conv=ls=>ls.map(l=>'M'+l.map(q=>((q[0]-v.x)*sx).toFixed(1)+','+((q[1]-v.y)*sx).toFixed(1)).join('L')).join('');
   const coast=G.geo.jpCoast.length?`<path d="${conv(G.geo.jpCoast)}" fill="none" stroke="#C9D9E6" stroke-width="1.2"/><path d="${conv(G.geo.jpInner)}" fill="none" stroke="#D3D1C7" stroke-width="1" stroke-dasharray="5 4"/>`:'';
   const blob=(r,i,anim)=>{let [x,y]=P(r);const c=App.recColor(r);const ox=((i*37)%9-4)*2.2,oy=((i*53)%9-4)*2.2;const rad=14+((r.memo||'').length%5)*2.5;
-    x=clamp(x,-40,680);y=clamp(y,-40,460);return `<g${anim?' class="bl"':''}><circle cx="${x+ox}" cy="${y+oy}" r="${rad}" fill="${c}" fill-opacity=".34"/><circle cx="${x+ox*.5}" cy="${y+oy*.5}" r="${rad*.45}" fill="${c}" fill-opacity=".25"/></g>`};
+    x=clamp(x,-40,680);y=clamp(y,-40,460);const pl=c===G.PLAIN;return `<g${anim?' class="bl"':''}><circle cx="${x+ox}" cy="${y+oy}" r="${rad}" fill="${c}" fill-opacity="${pl?.62:.34}"/><circle cx="${x+ox*.5}" cy="${y+oy*.5}" r="${rad*.45}" fill="${c}" fill-opacity="${pl?.4:.25}"/></g>`};
   $('#wc').innerHTML=`<defs><filter id="wcf" x="-60%" y="-60%" width="220%" height="220%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="5"/><feDisplacementMap in="SourceGraphic" scale="16"/><feGaussianBlur stdDeviation="1.6"/></filter><filter id="pp" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="1"/><feColorMatrix type="matrix" values="0 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .38  0 0 0 .07 0"/></filter></defs>
   <rect width="640" height="420" fill="#FBFAF6"/><rect width="640" height="420" filter="url(#pp)"/>${coast}<g filter="url(#wcf)" style="mix-blend-mode:multiply">${rs.slice(0,n).map((r,i)=>blob(r,i,i>=animFrom)).join('')}</g><g id="wc-lab"></g>`;return P};
 Review.play=function(App,rs){Review.stop();if(!rs.length){App.toast('まだ記録がありません');return}const D=App.store.D;
